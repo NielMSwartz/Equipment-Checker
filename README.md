@@ -80,6 +80,10 @@ flask --app wsgi seed-demo
 python run.py
 ```
 
+The demo seeder creates two extra users for evaluating role scoping:
+`supervisor@example.com` and `inspector@example.com`, both with the password
+`DemoPass123!`. Deactivate or remove them before using a database for real work.
+
 Open <http://127.0.0.1:5000>. Without `DATABASE_URL` the app uses
 `instance/equipment.db` (SQLite), which is convenient for a quick look but not
 intended for production.
