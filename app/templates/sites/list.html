@@ -1,0 +1,68 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, empty_state, pagination_nav with context %}
+{% block title %}Sites · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Site register{% endblock %}
+{% block topbar_title %}Sites{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Client locations</span>
+    <h2>{{ 'Archived sites' if archived else 'Site register' }}</h2>
+    <p>{{ 'Archived sites retain all equipment, inspection history and photographs. Restore a site to bring it back into active operations.' if archived else 'Each site is a workspace for its equipment register, inspections and evidence. Access is scoped to assigned users.' }}</p>
+  </div>
+  <div class="page-actions">
+    {% if current_user.is_admin %}
+      <a class="btn btn-secondary" href="{{ url_for('sites.list_sites', archived=0 if archived else 1) }}">{{ icon('archive', 16) }} {{ 'Active sites' if archived else 'Archived sites' }}</a>
+    {% endif %}
+    {% if can('manage_sites') %}<a class="btn btn-primary" href="{{ url_for('sites.create') }}">{{ icon('plus', 16) }} New site</a>{% endif %}
+  </div>
+</div>
+
+<form method="get" class="filter-bar" role="search">
+  {% if archived %}<input type="hidden" name="archived" value="1">{% endif %}
+  <div class="form-field filter-search">
+    <label for="q">Search sites</label>
+    <div class="search-input-wrap">
+      {{ icon('search', 16) }}
+      <input type="search" id="q" name="q" value="{{ q }}" placeholder="Site name, client, reference or contact">
+    </div>
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">{{ icon('search', 16) }} Filter</button>
+    <a class="btn btn-secondary" href="{{ url_for('sites.list_sites', archived=1 if archived else none) }}">Reset</a>
+  </div>
+</form>
+
+{% if sites %}
+<div class="grid-3">
+  {% for site in sites %}
+  <a class="card card-accent" href="{{ url_for('sites.detail', site_id=site.id) }}" style="display:block">
+    <div class="card-body">
+      <div class="flex items-start justify-between gap-1 mb-1">
+        <span class="badge badge-local no-dot">{{ site.reference_number }}</span>
+        {% if site.is_archived %}<span class="badge badge-archived">Archived</span>{% endif %}
+      </div>
+      <h3 class="mb-1">{{ site.name }}</h3>
+      <p class="muted small mb-2">{{ site.client_name }}</p>
+      <div class="info-row"><span class="info-label">{{ icon('pin', 14) }} Address</span><span class="info-value">{{ site.address|truncate(64) }}</span></div>
+      <div class="info-row"><span class="info-label">{{ icon('equipment', 14) }} Equipment</span><span class="info-value">{{ site.equipment_count }} assets · {{ site.inspected_count }} inspected</span></div>
+      <div class="info-row"><span class="info-label">{{ icon('calendar', 14) }} Created</span><span class="info-value">{{ site.created_at|localdate }}</span></div>
+      <div class="flex items-center justify-between mt-2">
+        <span class="muted tiny">{{ site.assigned_users|length }} assigned user{{ '' if site.assigned_users|length == 1 else 's' }}</span>
+        <span class="btn btn-ghost btn-sm">Open workspace {{ icon('chevron-right', 14) }}</span>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{{ pagination_nav(pagination) }}
+{% else %}
+<div class="card"><div class="card-body">
+  {% if archived %}
+    {{ empty_state('No archived sites', 'Sites you archive will appear here with their history intact.', 'archive') }}
+  {% else %}
+    {{ empty_state('No sites found', 'Create your first client site or adjust your search filters.', 'sites', url_for('sites.create') if can('manage_sites') else None, 'Create a site') }}
+  {% endif %}
+</div></div>
+{% endif %}
+{% endblock %}

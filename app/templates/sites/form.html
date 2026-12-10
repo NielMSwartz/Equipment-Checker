@@ -1,0 +1,58 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, render_field, page_header with context %}
+{% block title %}{{ 'Edit site' if site else 'New site' }} · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Site register{% endblock %}
+{% block topbar_title %}{{ 'Edit site' if site else 'New site' }}{% endblock %}
+{% block content %}
+{% call page_header('Edit ' ~ site.name if site else 'Create a new site', 'Sites group equipment and inspection evidence for a client location. Reference numbers must be unique and appear on reports.') %}
+  <a class="btn btn-secondary" href="{{ url_for('sites.detail', site_id=site.id) if site else url_for('sites.list_sites') }}">{{ icon('arrow-left', 16) }} {{ 'Back to site' if site else 'All sites' }}</a>
+{% endcall %}
+
+<form method="post" class="card card-accent form-card" novalidate data-loading>
+  {{ form.hidden_tag() }}
+  <div class="card-body">
+    <div class="form-section">
+      <div class="form-section-head">
+        <h3>Site identity</h3>
+        <p>Use the client's site name and the reference number used in your inspection documentation.</p>
+      </div>
+      <div class="form-grid">
+        {{ render_field(form.name, placeholder='e.g. Kempton Park Distribution Centre') }}
+        {{ render_field(form.client_name, placeholder='e.g. Acme Logistics (Pty) Ltd') }}
+        {{ render_field(form.reference_number, placeholder='e.g. SITE-JHB-001') }}
+        {{ render_field(form.address, span=2, rows=3, placeholder='Street address, suburb, city, postal code') }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head">
+        <h3>Site contact</h3>
+        <p>Optional details for the person responsible for access or inspection coordination.</p>
+      </div>
+      <div class="form-grid">
+        {{ render_field(form.contact_person, placeholder='Full name') }}
+        {{ render_field(form.contact_phone, placeholder='+27 ...') }}
+        {{ render_field(form.contact_email, placeholder='contact@client.co.za') }}
+        {{ render_field(form.notes, span=2, rows=4, placeholder='Access requirements, hazards, inspection windows or other notes') }}
+      </div>
+    </div>
+
+    {% if is_admin %}
+    <div class="form-section">
+      <div class="form-section-head">
+        <h3>Access control</h3>
+        <p>Administrators always retain access. Only assigned supervisors and general users can open this workspace.</p>
+      </div>
+      {{ render_field(form.assigned_user_ids, span=2) }}
+    </div>
+    {% endif %}
+  </div>
+  <div class="card-footer flex items-center justify-between flex-wrap gap-1">
+    <span class="muted tiny">{{ icon('lock', 14) }} Archived site history is never destroyed by an ordinary edit.</span>
+    <div class="flex gap-1">
+      <a class="btn btn-ghost" href="{{ url_for('sites.detail', site_id=site.id) if site else url_for('sites.list_sites') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">{{ icon('check', 16) }} {{ 'Save changes' if site else 'Create site' }}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

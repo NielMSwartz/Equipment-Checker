@@ -1,0 +1,74 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, render_field, page_header with context %}
+{% block title %}{{ 'Edit equipment' if equipment else 'Register equipment' }} · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}{{ site.name }}{% endblock %}
+{% block topbar_title %}{{ 'Edit equipment' if equipment else 'Register equipment' }}{% endblock %}
+{% block content %}
+{% call page_header('Edit ' ~ equipment.name if equipment else 'Register equipment', 'Asset details feed the site register, inspection records and branded reports. Serial and asset numbers should match the physical identification plate.') %}
+  <a class="btn btn-secondary" href="{{ url_for('equipment.detail', equipment_id=equipment.id) if equipment else url_for('sites.detail', site_id=site.id, tab='equipment') }}">{{ icon('arrow-left', 16) }} Back</a>
+{% endcall %}
+
+<div class="alert alert-info">
+  {{ icon('info', 18) }}
+  <div>
+    <strong>{{ site.name }}</strong> · {{ site.reference_number }} · {{ site.client_name }}<br>
+    {% if equipment %}Status is derived from the latest inspection and cannot be edited manually.{% else %}Equipment status will be derived from the first inspection if you record one now.{% endif %}
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="card card-accent form-card" novalidate data-loading>
+  {{ form.hidden_tag() }}
+  <div class="card-body">
+    <div class="form-section">
+      <div class="form-section-head"><h3>Asset details</h3><p>Identify the equipment clearly enough for field staff to find it.</p></div>
+      <div class="form-grid">
+        {{ render_field(form.name, placeholder='e.g. 3.6 m Aluminium extension ladder') }}
+        {{ render_field(form.category_id) }}
+        {{ render_field(form.serial_number, placeholder='Manufacturer serial number') }}
+        {{ render_field(form.asset_number, placeholder='Internal asset or tag number') }}
+        {{ render_field(form.manufacturer, placeholder='e.g. Werner') }}
+        {{ render_field(form.model, placeholder='e.g. D6200-2') }}
+        {% if equipment %}
+          <input type="hidden" name="status" value="{{ equipment.status.value }}">
+        {% else %}
+          {{ render_field(form.status, span=2) }}
+        {% endif %}
+        {{ render_field(form.observations, span=2, rows=4, placeholder='Visible condition, defects, storage notes or other observations') }}
+      </div>
+    </div>
+
+    {% if not equipment %}
+    <div class="form-section">
+      <div class="form-section-head">
+        <h3>Initial inspection</h3>
+        <p>Optional. Record the first inspection now, or leave these blank and register the inspection later from the equipment record.</p>
+      </div>
+      <div class="form-grid">
+        {{ render_field(form.inspection_date) }}
+        {{ render_field(form.inspector_name) }}
+        {{ render_field(form.initial_result) }}
+        {{ render_field(form.initial_notes, span=2, rows=3, placeholder='Findings, defects and corrective action') }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><h3>Photographic evidence</h3><p>Optional. Attach up to 12 images of the asset's condition. Photos are optimised and thumbnailed automatically.</p></div>
+      <div class="form-field">
+        <label for="equipment-photos">Photographs <span class="optional">optional</span></label>
+        <input class="file-input" type="file" id="equipment-photos" name="photos" accept="image/jpeg,image/png,image/webp" multiple data-photo-input data-preview="equipment-photo-preview">
+        <button class="btn btn-secondary mt-1" type="button" data-camera-trigger>{{ icon('camera', 16) }} Take photo</button>
+        <input class="camera-input" type="file" name="photos" accept="image/*" capture="environment" data-camera-input tabindex="-1" aria-hidden="true">
+        <div class="photo-preview" id="equipment-photo-preview" data-preview-target></div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="card-footer flex items-center justify-between flex-wrap gap-1">
+    <span class="muted tiny">{{ icon('lock', 14) }} Inspection history is append-only and cannot be rewritten here.</span>
+    <div class="flex gap-1">
+      <a class="btn btn-ghost" href="{{ url_for('equipment.detail', equipment_id=equipment.id) if equipment else url_for('sites.detail', site_id=site.id, tab='equipment') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">{{ icon('check', 16) }} {{ 'Save changes' if equipment else 'Register equipment' }}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

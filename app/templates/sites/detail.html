@@ -1,0 +1,348 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, status_badge, empty_state, photo_gallery, upload_form, report_buttons with context %}
+{% block title %}{{ site.name }} · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Site workspace{% endblock %}
+{% block topbar_title %}{{ site.name }}{% endblock %}
+{% block content %}
+<div class="hero">
+  <div class="hero-main">
+    <div>
+      <div class="flex items-center gap-1 flex-wrap mb-1">
+        <span class="badge badge-local no-dot">{{ site.reference_number }}</span>
+        {% if site.is_archived %}<span class="badge badge-archived">Archived {{ site.archived_at|localdate }}</span>{% endif %}
+      </div>
+      <h2>{{ site.name }}</h2>
+      <div class="hero-meta">
+        <span>{{ icon('sites', 14) }} {{ site.client_name }}</span>
+        <span>{{ icon('pin', 14) }} {{ site.address|truncate(70) }}</span>
+        {% if site.contact_person %}<span>{{ icon('user', 14) }} {{ site.contact_person }}</span>{% endif %}
+        {% if site.contact_phone %}<span>{{ icon('phone', 14) }} {{ site.contact_phone }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="hero-actions">
+      {% if not site.is_archived and can('create_equipment') %}
+      <a class="btn btn-primary" href="{{ url_for('equipment.create', site_id=site.id) }}">{{ icon('plus', 16) }} Register equipment</a>
+      {% endif %}
+      {% if can_manage %}
+      <a class="btn btn-secondary" href="{{ url_for('sites.edit', site_id=site.id) }}">{{ icon('edit', 16) }} Edit site</a>
+      {% endif %}
+      {% if current_user.is_admin %}
+        {% if site.is_archived %}
+        <form method="post" action="{{ url_for('sites.restore', site_id=site.id) }}" data-confirm="Restore this site to active operations?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-secondary" type="submit">{{ icon('restore', 16) }} Restore site</button>
+        </form>
+        {% else %}
+        <form method="post" action="{{ url_for('sites.archive', site_id=site.id) }}" data-confirm="Archive this site? Equipment, inspections and photographs are retained, but the site leaves active operations.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-danger" type="submit">{{ icon('archive', 16) }} Archive</button>
+        </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-chip"><strong>{{ stats.equipment }}</strong><span>Equipment</span></div>
+    <div class="hero-chip"><strong>{{ stats.inspected }}</strong><span>Inspected</span></div>
+    <div class="hero-chip"><strong>{{ stats.inspections }}</strong><span>Records</span></div>
+    <div class="hero-chip"><strong>{{ stats.photos }}</strong><span>Photographs</span></div>
+    <div class="hero-chip"><strong style="color:{{ '#ff8f8f' if stats.attention else 'inherit' }}">{{ stats.attention }}</strong><span>Needs attention</span></div>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Site sections">
+  <a class="tab {{ 'active' if tab == 'overview' }}" href="{{ url_for('sites.detail', site_id=site.id, tab='overview') }}">{{ icon('dashboard', 15) }} Overview</a>
+  <a class="tab {{ 'active' if tab == 'equipment' }}" href="{{ url_for('sites.detail', site_id=site.id, tab='equipment') }}">{{ icon('equipment', 15) }} Equipment <span class="tab-count">{{ stats.equipment }}</span></a>
+  <a class="tab {{ 'active' if tab == 'inspections' }}" href="{{ url_for('sites.detail', site_id=site.id, tab='inspections') }}">{{ icon('inspection', 15) }} Inspections <span class="tab-count">{{ stats.inspections }}</span></a>
+  <a class="tab {{ 'active' if tab == 'photos' }}" href="{{ url_for('sites.detail', site_id=site.id, tab='photos') }}">{{ icon('image', 15) }} Photos <span class="tab-count">{{ stats.photos }}</span></a>
+  <a class="tab {{ 'active' if tab == 'reports' }}" href="{{ url_for('sites.detail', site_id=site.id, tab='reports') }}">{{ icon('file-pdf', 15) }} Reports</a>
+  <a class="tab {{ 'active' if tab == 'information' }}" href="{{ url_for('sites.detail', site_id=site.id, tab='information') }}">{{ icon('info', 15) }} Information</a>
+</nav>
+
+{% if tab == 'overview' %}
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header">
+        <div><h3>Latest inspections</h3><p>Most recent inspection records across this site.</p></div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('sites.detail', site_id=site.id, tab='inspections') }}">View all</a>
+      </div>
+      {% if recent_inspections %}
+      <div class="list">
+        {% for inspection in recent_inspections %}
+        <a class="list-row" href="{{ url_for('inspections.detail', inspection_id=inspection.id) }}">
+          <span class="list-media">{{ icon('inspection', 18) }}</span>
+          <span class="list-main">
+            <strong>{{ inspection.equipment.name }}</strong>
+            <span>{{ inspection.inspection_date|datefmt('d M Y') }} · {{ inspection.inspector_name }}{% if inspection.notes %} · {{ inspection.notes|truncate(46) }}{% endif %}</span>
+          </span>
+          <span class="list-end">{{ status_badge(inspection.result) }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      {{ empty_state('No inspections recorded', 'Register equipment, then record its first inspection.', 'inspection') }}
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div><h3>Site notes</h3><p>Access, hazard and inspection-window context.</p></div>
+        {% if can_manage %}<a class="btn btn-ghost btn-sm" href="{{ url_for('sites.detail', site_id=site.id, tab='information') }}">Details</a>{% endif %}
+      </div>
+      <div class="card-body">
+        {% if site.notes %}<div class="text-block">{{ site.notes }}</div>{% else %}<p class="muted small mb-0">No general site notes have been recorded.</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div><h3>Recent photographs</h3><p>Evidence uploaded to this site.</p></div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('sites.detail', site_id=site.id, tab='photos') }}">Gallery</a>
+      </div>
+      <div class="card-body">
+        {% if recent_photos %}{{ photo_gallery(recent_photos, delete_allowed=false) }}{% else %}<p class="muted small mb-0">No photographs have been uploaded to this site yet.</p>{% endif %}
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><div><h3>Condition summary</h3><p>Equipment by latest inspection result.</p></div></div>
+      <div class="card-body">
+        <div class="info-list">
+          {% for status in statuses %}
+          <div class="info-row">
+            <span class="info-label">{{ status.value }}</span>
+            <span class="info-value">{{ status_badge(status) }} <strong style="margin-left:6px">{{ status_counts[status.value] }}</strong></span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><div><h3>Site contact</h3><p>Inspection coordination details.</p></div></div>
+      <div class="card-body">
+        <div class="info-list">
+          <div class="info-row"><span class="info-label">Contact person</span><span class="info-value">{{ site.contact_person or '—' }}</span></div>
+          <div class="info-row"><span class="info-label">Telephone</span><span class="info-value">{{ site.contact_phone or '—' }}</span></div>
+          <div class="info-row"><span class="info-label">Email</span><span class="info-value">{{ site.contact_email or '—' }}</span></div>
+          <div class="info-row"><span class="info-label">Address</span><span class="info-value">{{ site.address }}</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-body stack" style="gap:8px">
+        <div class="flex items-center gap-1">{{ icon('inspection', 18) }} <strong class="small">Inspection workflow</strong></div>
+        <p class="muted small mb-0">Open an asset, record the inspection result and attach photographic evidence. Each record is stored as an immutable history entry.</p>
+        <a class="btn btn-secondary btn-block" href="{{ url_for('sites.detail', site_id=site.id, tab='equipment') }}">Open equipment register</a>
+      </div>
+    </section>
+  </div>
+</div>
+
+{% elif tab == 'equipment' %}
+<section class="card">
+  <div class="card-header">
+    <div><h3>Equipment register</h3><p>{{ stats.equipment }} active asset{{ '' if stats.equipment == 1 else 's' }} at this site.</p></div>
+    {% if not site.is_archived and can('create_equipment') %}<a class="btn btn-primary btn-sm" href="{{ url_for('equipment.create', site_id=site.id) }}">{{ icon('plus', 15) }} Register equipment</a>{% endif %}
+  </div>
+  <form method="get" class="filter-bar" style="margin:0;border-radius:0;border-left:0;border-right:0">
+    <input type="hidden" name="tab" value="equipment">
+    <div class="form-field filter-search">
+      <label for="eq-q">Search equipment</label>
+      <div class="search-input-wrap">{{ icon('search', 15) }}<input type="search" id="eq-q" name="q" value="{{ filters.q }}" placeholder="Name, serial, asset, manufacturer"></div>
+    </div>
+    <div class="form-field">
+      <label for="eq-status">Status</label>
+      <select id="eq-status" name="status">
+        <option value="">Any status</option>
+        {% for status in statuses %}<option value="{{ status.value }}" {{ 'selected' if filters.status == status.value }}>{{ status.value }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="eq-category">Category</label>
+      <select id="eq-category" name="category_id">
+        <option value="">All categories</option>
+        {% for category in categories %}<option value="{{ category.id }}" {{ 'selected' if filters.category_id == category.id }}>{{ category.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-actions"><button class="btn btn-primary btn-sm" type="submit">Filter</button><a class="btn btn-secondary btn-sm" href="{{ url_for('sites.detail', site_id=site.id, tab='equipment') }}">Reset</a></div>
+  </form>
+  {% if site_equipment %}
+  <div class="table-wrap" style="border:0;border-radius:0">
+    <table class="data-table">
+      <thead><tr><th>Equipment</th><th>Category</th><th>Identifiers</th><th>Status</th><th>Last inspection</th><th>Inspector</th><th></th></tr></thead>
+      <tbody>
+        {% for item in site_equipment %}
+        <tr>
+          <td><a class="cell-main" href="{{ url_for('equipment.detail', equipment_id=item.id) }}">{{ item.name }}</a><span class="cell-sub">{{ item.manufacturer or '' }}{% if item.model %} · {{ item.model }}{% endif %}</span></td>
+          <td>{{ item.category.name if item.category else '—' }}</td>
+          <td><span class="mono tiny">{% if item.serial_number %}SN {{ item.serial_number }}{% endif %}{% if item.serial_number and item.asset_number %}<br>{% endif %}{% if item.asset_number %}AS {{ item.asset_number }}{% endif %}{% if not item.serial_number and not item.asset_number %}—{% endif %}</span></td>
+          <td>{{ status_badge(item.status) }}</td>
+          <td class="nowrap">{{ item.inspection_date|datefmt('d M Y') if item.inspection_date else '—' }}</td>
+          <td>{{ item.inspector_name or '—' }}</td>
+          <td><a class="icon-btn sm" href="{{ url_for('equipment.detail', equipment_id=item.id) }}" title="Open equipment">{{ icon('chevron-right', 16) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty_state('No equipment matches', 'Adjust the filters or register the first asset for this site.', 'equipment', url_for('equipment.create', site_id=site.id) if can('create_equipment') and not site.is_archived else None, 'Register equipment') }}
+  {% endif %}
+</section>
+
+{% elif tab == 'inspections' %}
+<section class="card">
+  <div class="card-header">
+    <div><h3>Inspection history</h3><p>All recorded inspections for equipment at this site. Records are immutable.</p></div>
+  </div>
+  {% if inspections %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Equipment</th><th>Result</th><th>Inspector</th><th>Notes</th><th>Evidence</th></tr></thead>
+      <tbody>
+        {% for inspection in inspections %}
+        <tr>
+          <td class="nowrap"><a class="cell-main" href="{{ url_for('inspections.detail', inspection_id=inspection.id) }}">{{ inspection.inspection_date|datefmt('d M Y') }}</a><span class="cell-sub">Recorded {{ inspection.created_at|localdt('d M Y') }}</span></td>
+          <td><a href="{{ url_for('equipment.detail', equipment_id=inspection.equipment_id) }}">{{ inspection.equipment.name }}</a><span class="cell-sub">{{ inspection.equipment.category.name if inspection.equipment.category else 'Uncategorised' }}</span></td>
+          <td>{{ status_badge(inspection.result) }}</td>
+          <td>{{ inspection.inspector_name }}</td>
+          <td class="muted small">{{ inspection.notes|truncate(60) if inspection.notes else '—' }}</td>
+          <td><span class="badge badge-neutral no-dot">{{ inspection.photos|length }} photo{{ '' if inspection.photos|length == 1 else 's' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty_state('No inspections yet', 'Record an inspection from an equipment record to start this site’s history.', 'inspection') }}
+  {% endif %}
+</section>
+
+{% elif tab == 'photos' %}
+<div class="stack">
+  {% if can('upload_photos') and not site.is_archived %}
+  {{ upload_form(url_for('photos.upload_site_photo', site_id=site.id), request.full_path) }}
+  {% endif %}
+  <section class="card">
+    <div class="card-header"><div><h3>Site photograph gallery</h3><p>{{ photos|length }} photograph{{ '' if photos|length == 1 else 's' }} uploaded to this site.</p></div></div>
+    <div class="card-body">{{ photo_gallery(photos, 'Upload evidence for site-wide conditions, access routes or hazards.') }}</div>
+  </section>
+</div>
+
+{% elif tab == 'reports' %}
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header"><div><h3>Inspection PDF report</h3><p>Branded, paginated report with site details, equipment register, evidence and inspection history.</p></div></div>
+    <div class="card-body">
+      <div class="report-option mb-2">
+        <span class="report-icon pdf">{{ icon('file-pdf', 22) }}</span>
+        <div class="grow">
+          <h4>Site Inspection Report</h4>
+          <p>Includes the organisation logo, a summary of condition, each asset's detail, up to eight photographs per asset and the complete inspection history. Page numbers are included in the footer.</p>
+          {% if report_access %}
+          <a class="btn btn-primary" href="{{ url_for('reports.site_pdf', site_id=site.id) }}">{{ icon('download', 16) }} Download PDF report</a>
+          {% else %}
+          <span class="badge badge-warning">Report permission required</span>
+          {% endif %}
+        </div>
+      </div>
+      {% if not report_access %}<div class="alert alert-info">{{ icon('info', 18) }} Ask an administrator to grant report-generation access to your account.</div>{% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div><h3>Excel equipment register</h3><p>Spreadsheet export for planning, handover packs and further analysis.</p></div></div>
+    <div class="card-body">
+      <div class="report-option mb-2">
+        <span class="report-icon excel">{{ icon('file-sheet', 22) }}</span>
+        <div class="grow">
+          <h4>Equipment register workbook</h4>
+          <p>Contains a site summary, a filterable equipment register and a separate inspection history sheet. Styled to match the application's industrial theme.</p>
+          {% if report_access %}
+          <a class="btn btn-primary" href="{{ url_for('reports.site_excel', site_id=site.id) }}">{{ icon('download', 16) }} Download Excel register</a>
+          {% else %}
+          <span class="badge badge-warning">Report permission required</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="grid-column:1/-1">
+    <div class="card-body">
+      <div class="flex items-center gap-1 mb-1">{{ icon('shield', 18) }} <strong class="small">Report integrity</strong></div>
+      <p class="muted small mb-0">Reports are generated from the live register at the moment of download. The inspection history is append-only, so historical results cannot be rewritten by editing an equipment record. Photographs are included from the site's evidence library and each asset's inspection records.</p>
+    </div>
+  </section>
+</div>
+
+{% elif tab == 'information' %}
+<div class="split-layout">
+  <section class="card">
+    <div class="card-header">
+      <div><h3>Site information</h3><p>Reference data used on reports and correspondence.</p></div>
+      {% if can_manage %}<a class="btn btn-secondary btn-sm" href="{{ url_for('sites.edit', site_id=site.id) }}">{{ icon('edit', 15) }} Edit</a>{% endif %}
+    </div>
+    <div class="card-body">
+      <div class="info-list">
+        <div class="info-row"><span class="info-label">Site name</span><span class="info-value">{{ site.name }}</span></div>
+        <div class="info-row"><span class="info-label">Client / company</span><span class="info-value">{{ site.client_name }}</span></div>
+        <div class="info-row"><span class="info-label">Reference number</span><span class="info-value mono">{{ site.reference_number }}</span></div>
+        <div class="info-row"><span class="info-label">Physical address</span><span class="info-value">{{ site.address }}</span></div>
+        <div class="info-row"><span class="info-label">Contact person</span><span class="info-value">{{ site.contact_person or '—' }}</span></div>
+        <div class="info-row"><span class="info-label">Contact telephone</span><span class="info-value">{{ site.contact_phone or '—' }}</span></div>
+        <div class="info-row"><span class="info-label">Contact email</span><span class="info-value">{{ site.contact_email or '—' }}</span></div>
+        <div class="info-row"><span class="info-label">Created</span><span class="info-value">{{ site.created_at|localdt }} by {{ site.created_by.full_name if site.created_by else 'System' }}</span></div>
+        <div class="info-row"><span class="info-label">Last updated</span><span class="info-value">{{ site.updated_at|localdt }}</span></div>
+        {% if site.is_archived %}<div class="info-row"><span class="info-label">Archived</span><span class="info-value">{{ site.archived_at|localdt }} by {{ site.archived_by.full_name if site.archived_by else 'System' }}</span></div>{% endif %}
+      </div>
+      {% if site.notes %}<div class="form-section-head mt-3"><h3>Notes</h3></div><div class="text-block">{{ site.notes }}</div>{% endif %}
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><div><h3>Assigned users</h3><p>Users who can access this workspace.</p></div></div>
+      <div class="list">
+        {% for user in site.assigned_users %}
+        <div class="list-row">
+          <span class="avatar">{{ user.initials }}</span>
+          <span class="list-main"><strong>{{ user.full_name }}</strong><span>{{ user.email }} · {{ user.role.label }}</span></span>
+        </div>
+        {% else %}
+        <div class="table-empty">Only administrators can currently access this site.</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><div><h3>Danger zone</h3><p>Archive or restore this site.</p></div></div>
+      <div class="card-body">
+        {% if current_user.is_admin %}
+          {% if site.is_archived %}
+          <p class="muted small">This site is archived. Restoring it returns it to active operations with all history intact.</p>
+          <form method="post" action="{{ url_for('sites.restore', site_id=site.id) }}" data-confirm="Restore this site?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-secondary btn-block" type="submit">{{ icon('restore', 16) }} Restore site</button>
+          </form>
+          {% else %}
+          <p class="muted small">Archiving hides the site from active operations but never deletes equipment, inspections or photographs.</p>
+          <form method="post" action="{{ url_for('sites.archive', site_id=site.id) }}" data-confirm="Archive this site? All historical records are retained.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger btn-block" type="submit">{{ icon('archive', 16) }} Archive site</button>
+          </form>
+          {% endif %}
+        {% else %}
+        <p class="muted small mb-0">Only administrators can archive or restore sites.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

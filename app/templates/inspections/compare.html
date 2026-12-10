@@ -1,0 +1,67 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, status_badge with context %}
+{% block title %}Compare inspections · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}{{ site.name }}{% endblock %}
+{% block topbar_title %}Compare inspections{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">History comparison</span>
+    <h2>{{ equipment.name }}</h2>
+    <p>Compare two immutable inspection records to understand how the asset's condition changed over time.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ url_for('equipment.detail', equipment_id=equipment.id) }}">{{ icon('arrow-left', 16) }} Back to equipment</a>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-field">
+    <label for="left">Earlier inspection</label>
+    <select id="left" name="left">
+      {% for inspection in inspections %}
+      <option value="{{ inspection.id }}" {{ 'selected' if inspection.id == left.id }}>{{ inspection.inspection_date|datefmt('d M Y') }} — {{ inspection.result.value }} — {{ inspection.inspector_name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="right">Later inspection</label>
+    <select id="right" name="right">
+      {% for inspection in inspections %}
+      <option value="{{ inspection.id }}" {{ 'selected' if inspection.id == right.id }}>{{ inspection.inspection_date|datefmt('d M Y') }} — {{ inspection.result.value }} — {{ inspection.inspector_name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-actions"><button class="btn btn-primary" type="submit">{{ icon('activity', 16) }} Compare</button></div>
+</form>
+
+<div class="compare-grid">
+  {% for inspection, heading in [(left, 'Earlier record'), (right, 'Later record')] %}
+  <section class="compare-card">
+    <div class="compare-head">
+      <div class="flex items-center justify-between gap-1 flex-wrap">
+        <div>
+          <h3>{{ heading }}</h3>
+          <span>{{ inspection.inspection_date|datefmt('d M Y') }} · {{ inspection.inspector_name }}</span>
+        </div>
+        {{ status_badge(inspection.result) }}
+      </div>
+    </div>
+    <dl class="compare-body">
+      <div class="compare-field {{ 'changed' if left.inspection_date != right.inspection_date }}"><dt>Inspection date</dt><dd>{{ inspection.inspection_date|datefmt('d M Y') }}</dd></div>
+      <div class="compare-field {{ 'changed' if left.inspector_name != right.inspector_name }}"><dt>Inspector</dt><dd>{{ inspection.inspector_name }}</dd></div>
+      <div class="compare-field {{ 'changed' if left.result != right.result }}"><dt>Result</dt><dd>{{ inspection.result.value }}</dd></div>
+      <div class="compare-field {{ 'changed' if left.notes != right.notes }}"><dt>Notes</dt><dd>{{ inspection.notes or '—' }}</dd></div>
+      <div class="compare-field {{ 'changed' if left.observations != right.observations }}"><dt>Observations</dt><dd>{{ inspection.observations or '—' }}</dd></div>
+      <div class="compare-field"><dt>Photographs</dt><dd>{{ inspection.photos|length }}</dd></div>
+      <div class="compare-field"><dt>Open record</dt><dd><a href="{{ url_for('inspections.detail', inspection_id=inspection.id) }}">View inspection #{{ inspection.id }} {{ icon('chevron-right', 13) }}</a></dd></div>
+    </dl>
+  </section>
+  {% endfor %}
+</div>
+
+<div class="alert alert-info mt-2">
+  {{ icon('info', 18) }}
+  <div>Fields highlighted in amber differ between the two records. Comparison is read-only; neither record can be modified.</div>
+</div>
+{% endblock %}

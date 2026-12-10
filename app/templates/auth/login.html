@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, render_field with context %}
+{% block title %}Sign in · {{ organisation_name }}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block body %}
+<div class="auth-body">
+  <section class="auth-visual" aria-label="Product overview">
+    <a class="auth-brand" href="{{ url_for('auth.login') }}">
+      <span class="brand-mark"><img src="{{ url_for('main.branding_logo') }}" alt=""></span>
+      <span>
+        <strong>{{ organisation_name }}</strong>
+        <span>Inspection control platform</span>
+      </span>
+    </a>
+
+    <div class="auth-hero">
+      <span class="eyebrow">Industrial equipment assurance</span>
+      <h1>Every inspection.<br>Every asset.<br><em>Accountable.</em></h1>
+      <p>Register equipment across client sites, capture inspection evidence from your phone, and produce branded reports backed by an immutable inspection history.</p>
+      <ul class="auth-points">
+        <li>{{ icon('shield', 18) }} Role-based access with site-level scoping</li>
+        <li>{{ icon('inspection', 18) }} Immutable inspection records with photo evidence</li>
+        <li>{{ icon('file-pdf', 18) }} Branded PDF reports and Excel registers</li>
+        <li>{{ icon('install', 18) }} Installable on Android, iOS and desktop</li>
+      </ul>
+    </div>
+
+    <div class="auth-foot">
+      <span>&copy; {{ current_year }} {{ organisation_name }}</span>
+      <span>Authorised users only</span>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="mobile-auth-brand" style="display:none">
+        <span class="brand-mark" style="width:38px;height:38px"><img src="{{ url_for('main.branding_logo') }}" alt=""></span>
+        <strong>{{ organisation_name }}</strong>
+      </div>
+      <div class="auth-card-head">
+        <span class="eyebrow">Secure access</span>
+        <h2>Sign in to continue</h2>
+        <p>Use the credentials issued by your administrator.</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flashes" role="status">
+          {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            {% if category == 'success' %}{{ icon('check', 18) }}{% elif category == 'danger' %}{{ icon('alert-circle', 18) }}{% elif category == 'warning' %}{{ icon('alert-triangle', 18) }}{% else %}{{ icon('info', 18) }}{% endif %}
+            <span>{{ message }}</span>
+            <button class="flash-close" type="button" data-flash-close aria-label="Dismiss">{{ icon('x', 15) }}</button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="post" action="{{ url_for('auth.login', next=next_url) }}" class="auth-form" novalidate data-loading>
+        {{ form.hidden_tag() }}
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+        {{ render_field(form.email, placeholder='you@company.co.za') }}
+        {{ render_field(form.password, placeholder='Your password') }}
+        {{ render_field(form.remember) }}
+        <button class="btn btn-primary btn-lg btn-block" type="submit">{{ icon('lock', 17) }} Sign in</button>
+      </form>
+
+      <div class="auth-note">
+        {{ icon('info', 16) }}
+        <span>Forgotten your password? Ask an administrator to reset it. Accounts are never shared between users.</span>
+      </div>
+      <div class="auth-note" style="border-top:0;padding-top:4px;margin-top:10px">
+        {{ icon('install', 16) }}
+        <span>This application can be installed to your home screen for quick access. Offline inspection capture is planned for a future release.</span>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

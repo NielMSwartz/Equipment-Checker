@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon with context %}
+{% block title %}Request problem · {{ organisation_name }}{% endblock %}
+{% block body_class %}error-page{% endblock %}
+{% block body %}
+<main class="content" style="max-width:620px;margin:12vh auto;text-align:center">
+  <div class="card card-accent">
+    <div class="card-body" style="padding:44px 28px">
+      <span class="empty-icon" style="margin:0 auto 18px">{{ icon('alert-circle', 27) }}</span>
+      <span class="eyebrow">Error 400</span>
+      <h1>Request could not be completed</h1>
+      <p class="muted">{{ message or 'The request was invalid or the security token expired. Please go back and try again.' }}</p>
+      <div class="flex items-center gap-2" style="justify-content:center">
+        <a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">{{ icon('arrow-left', 16) }} Dashboard</a>
+        <button class="btn btn-secondary" type="button" onclick="history.back()">Go back</button>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

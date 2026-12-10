@@ -1,0 +1,127 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, status_badge, empty_state with context %}
+{% block title %}Search · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Records{% endblock %}
+{% block topbar_title %}Advanced search{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Unified search</span>
+    <h2>Find sites, equipment and inspections</h2>
+    <p>Search across names, serial numbers, asset numbers, manufacturers and site references. Results are limited to sites you are assigned to unless your role has organisation-wide visibility.</p>
+  </div>
+</div>
+
+<form method="get" action="{{ url_for('main.search') }}" class="filter-bar" role="search">
+  <div class="form-field filter-search">
+    <label for="q">Search term</label>
+    <div class="search-input-wrap">
+      {{ icon('search', 16) }}
+      <input type="search" id="q" name="q" value="{{ q }}" placeholder="Name, serial, asset, client or reference number">
+    </div>
+  </div>
+  <div class="form-field">
+    <label for="site_id">Site</label>
+    <select id="site_id" name="site_id">
+      <option value="">All accessible sites</option>
+      {% for site in accessible_sites %}
+      <option value="{{ site.id }}" {{ 'selected' if selected.site_id == site.id }}>{{ site.name }} ({{ site.reference_number }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="category_id">Category</label>
+    <select id="category_id" name="category_id">
+      <option value="">All categories</option>
+      {% for category in categories %}
+      <option value="{{ category.id }}" {{ 'selected' if selected.category_id == category.id }}>{{ category.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">Any status</option>
+      {% for status in statuses %}
+      <option value="{{ status.value }}" {{ 'selected' if selected.status == status.value }}>{{ status.value }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="inspector">Inspector</label>
+    <input type="text" id="inspector" name="inspector" value="{{ selected.inspector }}" placeholder="Inspector name">
+  </div>
+  <div class="form-field">
+    <label for="date_from">Inspected from</label>
+    <input type="date" id="date_from" name="date_from" value="{{ selected.date_from }}">
+  </div>
+  <div class="form-field">
+    <label for="date_to">Inspected to</label>
+    <input type="date" id="date_to" name="date_to" value="{{ selected.date_to }}">
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">{{ icon('search', 16) }} Search</button>
+    <a class="btn btn-secondary" href="{{ url_for('main.search') }}">Reset</a>
+  </div>
+</form>
+
+{% if not has_filters %}
+<div class="card">
+  <div class="card-body">
+    {{ empty_state('Enter a search to begin', 'You can search by equipment name, serial number, asset number, site reference, client or inspector.', 'search') }}
+  </div>
+</div>
+{% else %}
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <div><h3>Sites</h3><p>{{ sites|length }} matching site{{ '' if sites|length == 1 else 's' }}</p></div>
+    </div>
+    {% if sites %}
+    <div class="list">
+      {% for site in sites %}
+      <a class="list-row" href="{{ url_for('sites.detail', site_id=site.id) }}">
+        <span class="list-media">{{ icon('sites', 18) }}</span>
+        <span class="list-main">
+          <strong>{{ site.name }}</strong>
+          <span>{{ site.client_name }} · {{ site.reference_number }}</span>
+        </span>
+        <span class="list-end"><span class="badge badge-local no-dot">{{ site.equipment_count }} assets</span></span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="table-empty">No matching sites.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div><h3>Equipment</h3><p>{{ equipment|length }} matching asset{{ '' if equipment|length == 1 else 's' }} (maximum 100 shown)</p></div>
+    </div>
+    {% if equipment %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Equipment</th><th>Site</th><th>Status</th><th>Last inspection</th></tr></thead>
+        <tbody>
+          {% for item in equipment %}
+          <tr>
+            <td>
+              <a class="cell-main" href="{{ url_for('equipment.detail', equipment_id=item.id) }}">{{ item.name }}</a>
+              <span class="cell-sub">{{ item.category.name if item.category else 'Uncategorised' }}{% if item.serial_number %} · SN {{ item.serial_number }}{% endif %}</span>
+            </td>
+            <td><a href="{{ url_for('sites.detail', site_id=item.site_id) }}">{{ item.site.name }}</a><span class="cell-sub">{{ item.site.reference_number }}</span></td>
+            <td>{{ status_badge(item.status) }}</td>
+            <td class="nowrap">{{ item.inspection_date|datefmt('d M Y') if item.inspection_date else '—' }}<span class="cell-sub">{{ item.inspector_name or '' }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="table-empty">No matching equipment.</div>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

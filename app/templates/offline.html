@@ -1,0 +1,31 @@
+{% from "macros.html" import icon with context %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101412">
+  <title>Offline · {{ organisation_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<main class="content" style="max-width:680px;margin:10vh auto">
+  <div class="card card-accent">
+    <div class="card-body" style="padding:38px 28px;text-align:center">
+      <span class="empty-icon" style="margin:0 auto 18px;background:var(--warning-soft);border-color:rgba(229,185,75,.25);color:var(--warning)">{{ icon('alert-triangle', 28) }}</span>
+      <span class="eyebrow">You are offline</span>
+      <h1>No network connection</h1>
+      <p class="muted">The application shell is available, but this page needs a connection to load your sites and inspection records.</p>
+      <div class="alert alert-info" style="text-align:left">
+        {{ icon('info', 18) }}
+        <div>
+          <strong>Offline inspections are planned, not available yet.</strong><br>
+          Recording or editing inspections while offline is deliberately not enabled in this release. Do not rely on the app to store inspections without a connection. When you reconnect, reload the page and complete the inspection normally.
+        </div>
+      </div>
+      <button class="btn btn-primary" type="button" onclick="location.reload()">{{ icon('refresh', 16) }} Try again</button>
+    </div>
+  </div>
+</main>
+</body>
+</html>

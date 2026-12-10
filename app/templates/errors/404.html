@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon with context %}
+{% block title %}Page not found · {{ organisation_name }}{% endblock %}
+{% block body_class %}error-page{% endblock %}
+{% block body %}
+<main class="content" style="max-width:620px;margin:12vh auto;text-align:center">
+  <div class="card card-accent">
+    <div class="card-body" style="padding:44px 28px">
+      <span class="empty-icon" style="margin:0 auto 18px">{{ icon('search', 28) }}</span>
+      <span class="eyebrow">Error 404</span>
+      <h1>Page not found</h1>
+      <p class="muted">The page you requested does not exist, or you may not have access to it. Archived records remain available to administrators through the archive view.</p>
+      <div class="flex items-center gap-2" style="justify-content:center">
+        <a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">{{ icon('arrow-left', 16) }} Dashboard</a>
+        {% if current_user.is_authenticated %}<a class="btn btn-secondary" href="{{ url_for('sites.list_sites') }}">Browse sites</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

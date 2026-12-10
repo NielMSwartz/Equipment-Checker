@@ -1,0 +1,78 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, status_badge, photo_gallery, upload_form with context %}
+{% block title %}Inspection {{ inspection.inspection_date|datefmt('d M Y') }} · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Inspection record{% endblock %}
+{% block topbar_title %}Inspection of {{ equipment.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Immutable inspection record #{{ inspection.id }}</span>
+    <h2>{{ equipment.name }} — {{ inspection.inspection_date|datefmt('d M Y') }}</h2>
+    <p><a href="{{ url_for('sites.detail', site_id=site.id) }}">{{ site.name }}</a> · <a href="{{ url_for('equipment.detail', equipment_id=equipment.id) }}">{{ equipment.category.name if equipment.category else 'Uncategorised' }}</a>{% if equipment.serial_number %} · SN {{ equipment.serial_number }}{% endif %}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ url_for('equipment.detail', equipment_id=equipment.id) }}">{{ icon('arrow-left', 16) }} Equipment record</a>
+    {% if report_access %}<a class="btn btn-secondary" href="{{ url_for('reports.equipment_pdf', equipment_id=equipment.id) }}">{{ icon('file-pdf', 16) }} PDF report</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card card-accent">
+    <div class="card-header"><div><h3>Inspection result</h3><p>Recorded by {{ inspection.inspector_name }}.</p></div></div>
+    <div class="card-body">
+      <div class="flex items-center gap-2 flex-wrap mb-2">
+        {{ status_badge(inspection.result) }}
+        <span class="muted small">{{ icon('calendar', 14) }} {{ inspection.inspection_date|datefmt('d M Y') }}</span>
+        <span class="muted small">{{ icon('user', 14) }} {{ inspection.inspector_name }}</span>
+      </div>
+      <div class="form-section-head"><h3>Inspection notes</h3></div>
+      {% if inspection.notes %}<div class="text-block">{{ inspection.notes }}</div>{% else %}<p class="muted small">No inspection notes were recorded.</p>{% endif %}
+      <div class="form-section-head mt-2"><h3>Additional observations</h3></div>
+      {% if inspection.observations %}<div class="text-block">{{ inspection.observations }}</div>{% else %}<p class="muted small">No additional observations were recorded.</p>{% endif %}
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><div><h3>Record metadata</h3><p>Audit information for this inspection.</p></div></div>
+      <div class="card-body">
+        <div class="info-list">
+          <div class="info-row"><span class="info-label">Record ID</span><span class="info-value mono">#{{ inspection.id }}</span></div>
+          <div class="info-row"><span class="info-label">Inspection date</span><span class="info-value">{{ inspection.inspection_date|datefmt('d M Y') }}</span></div>
+          <div class="info-row"><span class="info-label">Recorded at</span><span class="info-value">{{ inspection.created_at|localdt }}</span></div>
+          <div class="info-row"><span class="info-label">Recorded by</span><span class="info-value">{{ inspection.created_by.full_name if inspection.created_by else '—' }}</span></div>
+          <div class="info-row"><span class="info-label">Inspector account</span><span class="info-value">{{ inspection.inspector_user.full_name if inspection.inspector_user else '—' }}</span></div>
+          <div class="info-row"><span class="info-label">Evidence</span><span class="info-value">{{ inspection.photos|length }} photograph{{ '' if inspection.photos|length == 1 else 's' }}</span></div>
+        </div>
+        <div class="alert alert-info mt-2" style="margin-bottom:0">{{ icon('lock', 18) }} Inspection records are append-only. This record cannot be edited or deleted; record a new inspection to reflect a later condition.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-body">
+        <div class="flex items-center justify-between gap-1 flex-wrap">
+          <div>
+            <h3 class="mb-0">Navigate history</h3>
+            <p class="muted small mb-0">{{ equipment.inspection_count }} record{{ '' if equipment.inspection_count == 1 else 's' }} for this asset.</p>
+          </div>
+          <div class="flex gap-1">
+            {% if older %}<a class="btn btn-secondary btn-sm" href="{{ url_for('inspections.detail', inspection_id=older.id) }}">{{ icon('chevron-left', 14) }} Older</a>{% else %}<span class="btn btn-secondary btn-sm" aria-disabled="true" style="opacity:.45">{{ icon('chevron-left', 14) }} Older</span>{% endif %}
+            {% if newer %}<a class="btn btn-secondary btn-sm" href="{{ url_for('inspections.detail', inspection_id=newer.id) }}">Newer {{ icon('chevron-right', 14) }}</a>{% else %}<span class="btn btn-secondary btn-sm" aria-disabled="true" style="opacity:.45">Newer {{ icon('chevron-right', 14) }}</span>{% endif %}
+          </div>
+        </div>
+        {% if equipment.inspection_count > 1 %}<a class="btn btn-ghost btn-sm mt-1" href="{{ url_for('inspections.compare', equipment_id=equipment.id) }}">{{ icon('activity', 15) }} Compare inspections</a>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="card mt-2">
+  <div class="card-header"><div><h3>Photographic evidence</h3><p>Photographs attached specifically to this inspection record.</p></div></div>
+  <div class="card-body">
+    {{ photo_gallery(inspection.photos, 'No photographs were attached to this inspection.') }}
+    {% if can('upload_photos') and not equipment.is_archived %}
+    <div class="mt-2">{{ upload_form(url_for('photos.upload_inspection_photo', inspection_id=inspection.id), None) }}</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

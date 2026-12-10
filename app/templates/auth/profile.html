@@ -1,0 +1,68 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, render_field, page_header with context %}
+{% block title %}Your profile · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Account{% endblock %}
+{% block topbar_title %}Your profile{% endblock %}
+{% block content %}
+{% call page_header('Profile & security', 'Manage your display name, sign-in email address and password.') %}
+  <a class="btn btn-secondary" href="{{ url_for('main.dashboard') }}">{{ icon('arrow-left', 16) }} Back to dashboard</a>
+{% endcall %}
+
+<div class="profile-head card card-accent mb-2">
+  <div class="card-body flex items-center gap-2 flex-wrap">
+    <span class="avatar avatar-lg">{{ current_user.initials }}</span>
+    <div class="grow">
+      <h2 class="mb-0">{{ current_user.full_name }}</h2>
+      <p class="muted small mb-0">{{ current_user.email }} · {{ current_user.role.label }}{% if current_user.can_generate_reports %} · Report generator{% endif %}</p>
+    </div>
+    <div class="text-right small muted">
+      <div>Last sign-in</div>
+      <strong>{{ current_user.last_login_at|localdt('d M Y, H:i') if current_user.last_login_at else 'First session' }}</strong>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3>Personal details</h3>
+        <p>Your name appears on activity records and reports you generate.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('auth.profile') }}" novalidate data-loading>
+        {{ profile_form.hidden_tag() }}
+        <div class="form-grid">
+          {{ render_field(profile_form.first_name) }}
+          {{ render_field(profile_form.last_name) }}
+          {{ render_field(profile_form.email, span=2) }}
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" name="submit" value="profile">{{ icon('check', 16) }} Save profile</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3>Change password</h3>
+        <p>Use at least 10 characters. You will stay signed in on this device.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('auth.profile') }}" novalidate data-loading>
+        {{ password_form.hidden_tag() }}
+        {{ render_field(password_form.current_password) }}
+        {{ render_field(password_form.new_password) }}
+        {{ render_field(password_form.confirm_password) }}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" name="submit" value="password">{{ icon('lock', 16) }} Update password</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

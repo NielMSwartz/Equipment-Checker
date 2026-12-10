@@ -1,0 +1,207 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, status_badge, empty_state with context %}
+{% block title %}Dashboard · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Operations overview{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ current_user.role.label }} workspace</span>
+    <h2>{{ greeting }}, {{ current_user.first_name }}</h2>
+    <p>Live condition of the sites and equipment you are responsible for. Overdue thresholds use a {{ overdue_days }}-day inspection validity period.</p>
+  </div>
+  <div class="page-actions">
+    {% if can('manage_sites') %}<a class="btn btn-primary" href="{{ url_for('sites.create') }}">{{ icon('plus', 16) }} New site</a>{% endif %}
+    <a class="btn btn-secondary" href="{{ url_for('main.search') }}">{{ icon('search', 16) }} Advanced search</a>
+  </div>
+</div>
+
+{% if stats.overdue or stats.pending %}
+<div class="alert alert-warning">
+  {{ icon('alert-triangle', 18) }}
+  <div>
+    <strong>{{ stats.overdue }} overdue</strong> and <strong>{{ stats.pending }} awaiting first inspection</strong>.
+    <a href="{{ url_for('main.search') }}?status=Failed">Review failed equipment</a> or filter the register to plan the next inspection round.
+  </div>
+</div>
+{% endif %}
+
+<div class="stat-grid">
+  <a class="stat-card" href="{{ url_for('sites.list_sites') }}">
+    <div class="stat-top"><span class="stat-label">Active sites</span><span class="stat-icon">{{ icon('sites', 18) }}</span></div>
+    <div class="stat-value">{{ stats.sites }}</div>
+    <div class="stat-foot">Client locations in your scope</div>
+    <span class="stat-link" aria-hidden="true"></span>
+  </a>
+  <a class="stat-card" href="{{ url_for('equipment.list_equipment') }}">
+    <div class="stat-top"><span class="stat-label">Registered equipment</span><span class="stat-icon neutral">{{ icon('equipment', 18) }}</span></div>
+    <div class="stat-value">{{ stats.equipment }}</div>
+    <div class="stat-foot">Across all accessible sites</div>
+    <span class="stat-link" aria-hidden="true"></span>
+  </a>
+  <a class="stat-card" href="{{ url_for('equipment.list_equipment') }}?status=Not+Inspected">
+    <div class="stat-top"><span class="stat-label">Awaiting inspection</span><span class="stat-icon info">{{ icon('inspection', 18) }}</span></div>
+    <div class="stat-value">{{ stats.pending }}</div>
+    <div class="stat-foot">Never inspected or pending</div>
+    <span class="stat-link" aria-hidden="true"></span>
+  </a>
+  <a class="stat-card" href="{{ url_for('equipment.list_equipment') }}?status=Passed">
+    <div class="stat-top"><span class="stat-label">Passed</span><span class="stat-icon">{{ icon('check', 18) }}</span></div>
+    <div class="stat-value">{{ stats.passed }}</div>
+    <div class="stat-foot">Latest result acceptable</div>
+    <span class="stat-link" aria-hidden="true"></span>
+  </a>
+  <a class="stat-card" href="{{ url_for('equipment.list_equipment') }}?status=Failed">
+    <div class="stat-top"><span class="stat-label">Failed</span><span class="stat-icon danger">{{ icon('alert-circle', 18) }}</span></div>
+    <div class="stat-value">{{ stats.failed }}</div>
+    <div class="stat-foot">Withdraw from service</div>
+    <span class="stat-link" aria-hidden="true"></span>
+  </a>
+  <a class="stat-card" href="{{ url_for('equipment.list_equipment') }}?status=Requires+Attention">
+    <div class="stat-top"><span class="stat-label">Requires attention</span><span class="stat-icon warning">{{ icon('alert-triangle', 18) }}</span></div>
+    <div class="stat-value">{{ stats.attention }}</div>
+    <div class="stat-foot">{{ stats.overdue }} overdue by date</div>
+    <span class="stat-link" aria-hidden="true"></span>
+  </a>
+</div>
+
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card card-accent">
+      <div class="card-header">
+        <div>
+          <h3>Needs attention</h3>
+          <p>Failed, flagged or overdue equipment — starting with the oldest inspection.</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('main.search') }}">Search records {{ icon('chevron-right', 14) }}</a>
+      </div>
+      {% if attention_equipment %}
+      <div class="list">
+        {% for item in attention_equipment %}
+        <a class="list-row" href="{{ url_for('equipment.detail', equipment_id=item.id) }}">
+          <span class="list-media">{{ icon('equipment', 19) }}</span>
+          <span class="list-main">
+            <strong>{{ item.name }}</strong>
+            <span>{{ item.site.name }} · {{ item.category.name if item.category else 'Uncategorised' }}{% if item.serial_number %} · SN {{ item.serial_number }}{% endif %}</span>
+          </span>
+          <span class="list-end">
+            <span class="muted tiny nowrap">{{ item.inspection_date|datefmt('d M Y') if item.inspection_date else 'Never' }}</span>
+            {{ status_badge(item.status) }}
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      {{ empty_state('No equipment needs attention', 'Nothing is flagged failed, requiring attention or overdue in your current scope.', 'shield') }}
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div><h3>Recently registered equipment</h3><p>The newest asset records in your sites.</p></div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('equipment.list_equipment') }}">Full register {{ icon('chevron-right', 14) }}</a>
+      </div>
+      {% if recent_equipment %}
+      <div class="list">
+        {% for item in recent_equipment %}
+        <a class="list-row" href="{{ url_for('equipment.detail', equipment_id=item.id) }}">
+          <span class="list-media">{{ icon('equipment', 18) }}</span>
+          <span class="list-main">
+            <strong>{{ item.name }}</strong>
+            <span>{{ item.site.name }} · {{ item.category.name if item.category else 'Uncategorised' }}</span>
+          </span>
+          <span class="list-end">{{ status_badge(item.status) }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      {{ empty_state('No equipment registered yet', 'Open a site workspace to register the first asset.', 'equipment', url_for('sites.list_sites'), 'Browse sites') }}
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div><h3>Your sites</h3><p>Jump back into a client workspace.</p></div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('sites.list_sites') }}">All sites {{ icon('chevron-right', 14) }}</a>
+      </div>
+      {% if recent_sites_accessed %}
+      <div class="list">
+        {% for site in recent_sites_accessed %}
+        <a class="list-row" href="{{ url_for('sites.detail', site_id=site.id) }}">
+          <span class="list-media">{{ icon('sites', 18) }}</span>
+          <span class="list-main">
+            <strong>{{ site.name }}</strong>
+            <span>{{ site.client_name }} · {{ site.reference_number }}</span>
+          </span>
+          <span class="list-end"><span class="badge badge-local no-dot">{{ site.equipment_count }} assets</span></span>
+        </a>
+        {% endfor %}
+      </div>
+      {% elif recent_sites %}
+      <div class="list">
+        {% for site in recent_sites %}
+        <a class="list-row" href="{{ url_for('sites.detail', site_id=site.id) }}">
+          <span class="list-media">{{ icon('sites', 18) }}</span>
+          <span class="list-main">
+            <strong>{{ site.name }}</strong>
+            <span>{{ site.client_name }} · {{ site.reference_number }}</span>
+          </span>
+          <span class="list-end"><span class="muted tiny">{{ site.created_at|localdate }}</span></span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      {{ empty_state('No sites yet', 'Create a site to start registering equipment and recording inspections.', 'sites', url_for('sites.create') if can('manage_sites') else None, 'Create a site') }}
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-header">
+        <div><h3>Activity</h3><p>{% if current_user.is_admin %}Recent events across the organisation.{% else %}Your recent actions.{% endif %}</p></div>
+        {% if current_user.is_admin or can('view_activity') %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.activity') }}">Full log</a>{% endif %}
+      </div>
+      <div class="card-body">
+        {% if recent_activity %}
+        <div class="timeline">
+          {% for log in recent_activity %}
+          <div class="timeline-item">
+            <p>{{ log.description }}</p>
+            <div class="timeline-meta">
+              <span>{{ log.action|action_label }}</span>
+              <span>{{ log.created_at|localdt('d M Y, H:i') }}</span>
+              {% if log.user and current_user.is_admin %}<span>{{ log.user.full_name }}</span>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted small mb-0">No activity has been recorded yet.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><div><h3>Quick actions</h3><p>Common inspection desk tasks.</p></div></div>
+      <div class="card-body stack" style="gap:10px">
+        {% if can('manage_sites') %}<a class="btn btn-secondary btn-block" href="{{ url_for('sites.create') }}">{{ icon('plus', 16) }} Register a new site</a>{% endif %}
+        <a class="btn btn-secondary btn-block" href="{{ url_for('equipment.list_equipment') }}">{{ icon('equipment', 16) }} Open equipment register</a>
+        <a class="btn btn-secondary btn-block" href="{{ url_for('main.search', status='Requires Attention') }}">{{ icon('alert-triangle', 16) }} Review flagged equipment</a>
+        {% if report_access and recent_sites %}
+        <a class="btn btn-secondary btn-block" href="{{ url_for('reports.site_pdf', site_id=recent_sites[0].id) }}">{{ icon('file-pdf', 16) }} Latest site PDF report</a>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-body">
+        <div class="flex items-center gap-1 mb-1">{{ icon('install', 18) }} <strong class="small">Install this app</strong></div>
+        <p class="muted small">Add the inspection manager to your home screen or desktop for full-screen access. Offline inspection capture is planned but not enabled in this release.</p>
+        <button class="btn btn-secondary btn-block hidden" type="button" data-install-app>{{ icon('install', 16) }} Install app</button>
+        <a class="btn btn-ghost btn-sm btn-block" href="{{ url_for('main.offline') }}">About offline mode</a>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

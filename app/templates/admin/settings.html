@@ -1,0 +1,77 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, render_field, page_header with context %}
+{% block title %}Settings · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Administration{% endblock %}
+{% block topbar_title %}Settings{% endblock %}
+{% block content %}
+{% call page_header('Application settings', 'Control the organisation identity, report branding and inspection validity period used across the platform.') %}
+  <a class="btn btn-secondary" href="{{ url_for('admin.users') }}">{{ icon('users', 16) }} Manage users</a>
+{% endcall %}
+
+<form method="post" enctype="multipart/form-data" class="card card-accent form-card" novalidate data-loading>
+  {{ form.hidden_tag() }}
+  <div class="card-body">
+    <div class="form-section">
+      <div class="form-section-head">
+        <h3>Organisation identity</h3>
+        <p>The organisation name appears in the application header, page titles and generated reports.</p>
+      </div>
+      <div class="form-grid">
+        {{ render_field(form.organisation_name, span=2, placeholder='e.g. Meridian Inspection Services') }}
+        {{ render_field(form.report_footer, span=2, placeholder='e.g. Confidential — prepared for the client named above.') }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head">
+        <h3>Inspection validity</h3>
+        <p>Equipment whose last inspection is older than this number of days is highlighted as overdue on the dashboard and reports.</p>
+      </div>
+      <div class="form-grid">
+        {{ render_field(form.overdue_days) }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head">
+        <h3>Report branding</h3>
+        <p>Upload a company logo used on the login screen and at the top of generated PDF reports. A wide, dark-friendly PNG or JPG works best.</p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap mb-2">
+        {% if current_logo %}
+        <img class="settings-logo" src="{{ url_for('main.branding_logo') }}" alt="Current organisation logo">
+        {% else %}
+        <div class="settings-logo flex items-center justify-center muted tiny" style="text-align:center">Default logo</div>
+        {% endif %}
+        <div class="muted small">
+          <div><strong>Current logo</strong></div>
+          <div>{{ 'Custom logo uploaded' if current_logo else 'Using the built-in placeholder logo' }}</div>
+        </div>
+      </div>
+      <div class="form-grid">
+        {{ render_field(form.logo, span=2) }}
+        {{ render_field(form.remove_logo, span=2) }}
+      </div>
+    </div>
+  </div>
+  <div class="card-footer flex items-center justify-between flex-wrap gap-1">
+    <span class="muted tiny">{{ icon('info', 14) }} Changes take effect immediately after saving.</span>
+    <button class="btn btn-primary" type="submit">{{ icon('check', 16) }} Save settings</button>
+  </div>
+</form>
+
+<div class="grid-2 mt-2">
+  <section class="card">
+    <div class="card-body">
+      <div class="flex items-center gap-1 mb-1">{{ icon('shield', 18) }} <strong class="small">Access control</strong></div>
+      <p class="muted small mb-0">User roles and site assignments are managed under <a href="{{ url_for('admin.users') }}">Users</a>. Administrators always have organisation-wide access; supervisors and general users are limited to assigned sites.</p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-body">
+      <div class="flex items-center gap-1 mb-1">{{ icon('inspection', 18) }} <strong class="small">Inspection integrity</strong></div>
+      <p class="muted small mb-0">Inspection history is append-only. Editing equipment never rewrites historical results, and archived sites or equipment retain all records and photographs.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

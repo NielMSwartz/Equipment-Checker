@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon with context %}
+{% block body_class %}app-body{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <a class="brand-mark" href="{{ url_for('main.dashboard') }}" aria-label="{{ organisation_name }} home">
+        <img src="{{ url_for('main.branding_logo') }}" alt="">
+      </a>
+      <div class="brand-text">
+        <strong>{{ organisation_name }}</strong>
+        <span>Inspection control</span>
+      </div>
+      <button class="icon-btn sidebar-close" type="button" data-sidebar-close aria-label="Close navigation">{{ icon('x', 19) }}</button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section">Operations</div>
+      <a class="nav-item {{ 'active' if request.blueprint == 'main' and request.endpoint == 'main.dashboard' }}" href="{{ url_for('main.dashboard') }}">
+        {{ icon('dashboard') }}<span>Dashboard</span>
+      </a>
+      <a class="nav-item {{ 'active' if request.blueprint == 'sites' }}" href="{{ url_for('sites.list_sites') }}">
+        {{ icon('sites') }}<span>Sites</span>
+      </a>
+      <a class="nav-item {{ 'active' if request.blueprint == 'equipment' }}" href="{{ url_for('equipment.list_equipment') }}">
+        {{ icon('equipment') }}<span>Equipment register</span>
+      </a>
+      <a class="nav-item {{ 'active' if request.blueprint == 'inspections' }}" href="{{ url_for('main.search') }}">
+        {{ icon('inspection') }}<span>Inspections</span>
+      </a>
+      <a class="nav-item {{ 'active' if request.endpoint == 'main.search' }}" href="{{ url_for('main.search') }}">
+        {{ icon('search') }}<span>Search</span>
+      </a>
+
+      {% if current_user.is_admin or can('manage_categories') or can('manage_users') or can('view_activity') or can('manage_settings') %}
+      <div class="nav-section">Administration</div>
+      {% if current_user.is_admin or can('manage_categories') %}
+      <a class="nav-item {{ 'active' if request.endpoint and request.endpoint.startswith('admin.categor') }}" href="{{ url_for('admin.categories') }}">
+        {{ icon('tag') }}<span>Categories</span>
+      </a>
+      {% endif %}
+      {% if current_user.is_admin or can('manage_users') %}
+      <a class="nav-item {{ 'active' if request.endpoint and request.endpoint.startswith('admin.user') }}" href="{{ url_for('admin.users') }}">
+        {{ icon('users') }}<span>Users</span>
+      </a>
+      {% endif %}
+      {% if current_user.is_admin or can('view_activity') %}
+      <a class="nav-item {{ 'active' if request.endpoint == 'admin.activity' }}" href="{{ url_for('admin.activity') }}">
+        {{ icon('activity') }}<span>Activity log</span>
+      </a>
+      {% endif %}
+      {% if current_user.is_admin or can('manage_settings') %}
+      <a class="nav-item {{ 'active' if request.endpoint == 'admin.settings' }}" href="{{ url_for('admin.settings') }}">
+        {{ icon('settings') }}<span>Settings</span>
+      </a>
+      {% endif %}
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <span class="avatar" aria-hidden="true">{{ current_user.initials }}</span>
+        <div class="sidebar-user-meta">
+          <strong>{{ current_user.full_name }}</strong>
+          <span>{{ current_user.role.label }}</span>
+        </div>
+        <a class="icon-btn" href="{{ url_for('auth.profile') }}" title="Your profile" aria-label="Your profile">{{ icon('user', 17) }}</a>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-scrim" data-sidebar-close></div>
+
+  <div class="app-main">
+    <div class="offline-banner" role="status">
+      {{ icon('alert-triangle', 17) }} You are offline. Browsing cached pages is limited; recording inspections while offline is planned for a future release.
+    </div>
+    <header class="topbar">
+      <button class="icon-btn mobile-only" type="button" data-sidebar-open aria-label="Open navigation">{{ icon('menu', 21) }}</button>
+      <div class="topbar-title">
+        <span class="eyebrow">{% block topbar_eyebrow %}Workspace{% endblock %}</span>
+        <h1>{% block topbar_title %}Dashboard{% endblock %}</h1>
+      </div>
+      <form class="global-search" action="{{ url_for('main.search') }}" method="get" role="search">
+        {{ icon('search', 16) }}
+        <input type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search sites, equipment, serial numbers" aria-label="Search">
+        <kbd>/</kbd>
+      </form>
+      <div class="topbar-actions">
+        {% if can('manage_sites') %}
+        <a class="btn btn-primary btn-sm quick-add" href="{{ url_for('sites.create') }}">{{ icon('plus', 15) }}<span>New site</span></a>
+        {% endif %}
+        <button class="btn btn-secondary btn-sm install-btn hidden" type="button" data-install-app>{{ icon('install', 15) }}<span>Install app</span></button>
+        <details class="user-menu">
+          <summary aria-label="Account menu">
+            <span class="avatar">{{ current_user.initials }}</span>
+          </summary>
+          <div class="user-menu-panel">
+            <div class="user-menu-head">
+              <strong>{{ current_user.full_name }}</strong>
+              <span>{{ current_user.email }} · {{ current_user.role.label }}</span>
+            </div>
+            <a class="menu-link" href="{{ url_for('auth.profile') }}">{{ icon('user', 16) }} Profile &amp; password</a>
+            <a class="menu-link" href="{{ url_for('main.offline') }}">{{ icon('info', 16) }} Offline mode</a>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="menu-button danger" type="submit">{{ icon('logout', 16) }} Sign out</button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main class="content" id="main-content" tabindex="-1">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flashes" role="status">
+          {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            {% if category == 'success' %}{{ icon('check', 18) }}{% elif category == 'danger' %}{{ icon('alert-circle', 18) }}{% elif category == 'warning' %}{{ icon('alert-triangle', 18) }}{% else %}{{ icon('info', 18) }}{% endif %}
+            <span>{{ message }}</span>
+            <button class="flash-close" type="button" data-flash-close aria-label="Dismiss">{{ icon('x', 15) }}</button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+      <span>{{ organisation_name }} · Equipment Inspection Manager v{{ app_version }}</span>
+      <span>&copy; {{ current_year }} · Inspection records are retained as immutable history.</span>
+    </footer>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Quick navigation">
+    <div class="bottom-nav-inner">
+      <a class="{{ 'active' if request.endpoint == 'main.dashboard' }}" href="{{ url_for('main.dashboard') }}">{{ icon('dashboard', 21) }}<span>Home</span></a>
+      <a class="{{ 'active' if request.blueprint == 'sites' }}" href="{{ url_for('sites.list_sites') }}">{{ icon('sites', 21) }}<span>Sites</span></a>
+      <a class="{{ 'active' if request.blueprint == 'equipment' }}" href="{{ url_for('equipment.list_equipment') }}">{{ icon('equipment', 21) }}<span>Equipment</span></a>
+      <a class="{{ 'active' if request.endpoint == 'main.search' }}" href="{{ url_for('main.search') }}">{{ icon('search', 21) }}<span>Search</span></a>
+      <a class="{{ 'active' if request.endpoint == 'auth.profile' }}" href="{{ url_for('auth.profile') }}">{{ icon('user', 21) }}<span>Profile</span></a>
+    </div>
+  </nav>
+</div>
+{% endblock %}

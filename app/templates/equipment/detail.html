@@ -1,0 +1,157 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, status_badge, empty_state, photo_gallery, upload_form, report_buttons with context %}
+{% block title %}{{ equipment.name }} · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Equipment record{% endblock %}
+{% block topbar_title %}{{ equipment.name }}{% endblock %}
+{% block content %}
+<div class="hero">
+  <div class="hero-main">
+    <div>
+      <div class="flex items-center gap-1 flex-wrap mb-1">
+        <a class="badge badge-local no-dot" href="{{ url_for('sites.detail', site_id=site.id) }}">{{ icon('sites', 12) }} {{ site.name }}</a>
+        {{ status_badge(equipment.status) }}
+        {% if equipment.is_archived %}<span class="badge badge-archived">Archived</span>{% endif %}
+        {% if is_overdue %}<span class="badge badge-warning">Inspection overdue</span>{% endif %}
+      </div>
+      <h2>{{ equipment.name }}</h2>
+      <div class="hero-meta">
+        <span>{{ icon('tag', 14) }} {{ equipment.category.name if equipment.category else 'Uncategorised' }}</span>
+        {% if equipment.serial_number %}<span class="mono">SN {{ equipment.serial_number }}</span>{% endif %}
+        {% if equipment.asset_number %}<span class="mono">AS {{ equipment.asset_number }}</span>{% endif %}
+        {% if equipment.manufacturer %}<span>{{ equipment.manufacturer }}{% if equipment.model %} · {{ equipment.model }}{% endif %}</span>{% endif %}
+      </div>
+    </div>
+    <div class="hero-actions">
+      {% if not equipment.is_archived and can('perform_inspections') %}
+      <a class="btn btn-primary" href="{{ url_for('inspections.create', equipment_id=equipment.id) }}">{{ icon('inspection', 16) }} Record inspection</a>
+      {% endif %}
+      {% if not equipment.is_archived and can_edit %}
+      <a class="btn btn-secondary" href="{{ url_for('equipment.edit', equipment_id=equipment.id) }}">{{ icon('edit', 16) }} Edit</a>
+      {% endif %}
+      {% if report_access %}<a class="btn btn-secondary" href="{{ url_for('reports.equipment_pdf', equipment_id=equipment.id) }}">{{ icon('file-pdf', 16) }} PDF report</a>{% endif %}
+      {% if not equipment.is_archived and can_delete %}
+      <form method="post" action="{{ url_for('equipment.archive', equipment_id=equipment.id) }}" data-confirm="Archive this equipment? Its full inspection history and photographs are retained.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-danger" type="submit">{{ icon('archive', 16) }} Archive</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-chip"><strong>{{ equipment.inspection_count }}</strong><span>Inspection records</span></div>
+    <div class="hero-chip"><strong>{{ equipment.photos|length }}</strong><span>Photographs</span></div>
+    <div class="hero-chip"><strong>{{ latest.inspection_date|datefmt('d M Y') if latest else '—' }}</strong><span>Last inspected</span></div>
+    <div class="hero-chip"><strong>{{ equipment.created_at|localdate }}</strong><span>Registered</span></div>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header">
+        <div><h3>Latest inspection</h3><p>The most recent record by inspection date.</p></div>
+        {% if latest %}<a class="btn btn-ghost btn-sm" href="{{ url_for('inspections.detail', inspection_id=latest.id) }}">Open record {{ icon('chevron-right', 14) }}</a>{% endif %}
+      </div>
+      <div class="card-body">
+        {% if latest %}
+        <div class="flex items-center gap-2 flex-wrap mb-2">
+          {{ status_badge(latest.result) }}
+          <span class="muted small">{{ icon('calendar', 14) }} {{ latest.inspection_date|datefmt('d M Y') }}</span>
+          <span class="muted small">{{ icon('user', 14) }} {{ latest.inspector_name }}</span>
+          <span class="muted small">{{ icon('image', 14) }} {{ latest.photos|length }} photo{{ '' if latest.photos|length == 1 else 's' }}</span>
+        </div>
+        <div class="form-section-head"><h3>Inspection notes</h3></div>
+        {% if latest.notes %}<div class="text-block">{{ latest.notes }}</div>{% else %}<p class="muted small">No notes were recorded for this inspection.</p>{% endif %}
+        {% if latest.observations %}
+        <div class="form-section-head mt-2"><h3>Additional observations</h3></div>
+        <div class="text-block">{{ latest.observations }}</div>
+        {% endif %}
+        {% if equipment.observations %}
+        <div class="form-section-head mt-2"><h3>Asset observations</h3></div>
+        <div class="text-block">{{ equipment.observations }}</div>
+        {% endif %}
+        {% else %}
+        <div class="empty-state" style="padding:24px">
+          <span class="empty-icon">{{ icon('inspection', 24) }}</span>
+          <h3>No inspection recorded</h3>
+          <p>This asset has not been inspected since it was registered.</p>
+          {% if not equipment.is_archived and can('perform_inspections') %}
+          <a class="btn btn-primary" href="{{ url_for('inspections.create', equipment_id=equipment.id) }}">{{ icon('plus', 16) }} Record first inspection</a>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div><h3>Inspection history</h3><p>Append-only records. Earlier inspections are never overwritten.</p></div>
+        <div class="flex gap-1">
+          {% if equipment.inspection_count > 1 %}<a class="btn btn-secondary btn-sm" href="{{ url_for('inspections.compare', equipment_id=equipment.id) }}">{{ icon('activity', 14) }} Compare</a>{% endif %}
+          {% if not equipment.is_archived and can('perform_inspections') %}<a class="btn btn-primary btn-sm" href="{{ url_for('inspections.create', equipment_id=equipment.id) }}">{{ icon('plus', 14) }} New</a>{% endif %}
+        </div>
+      </div>
+      {% if equipment.inspections %}
+      <div class="table-wrap" style="border:0;border-radius:0">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Result</th><th>Inspector</th><th>Notes</th><th>Photos</th><th></th></tr></thead>
+          <tbody>
+            {% for inspection in equipment.inspections %}
+            <tr>
+              <td class="nowrap"><a class="cell-main" href="{{ url_for('inspections.detail', inspection_id=inspection.id) }}">{{ inspection.inspection_date|datefmt('d M Y') }}</a><span class="cell-sub">Recorded {{ inspection.created_at|localdt('d M Y') }}</span></td>
+              <td>{{ status_badge(inspection.result) }}</td>
+              <td>{{ inspection.inspector_name }}</td>
+              <td class="muted small">{{ inspection.notes|truncate(70) if inspection.notes else '—' }}</td>
+              <td><span class="badge badge-neutral no-dot">{{ inspection.photos|length }}</span></td>
+              <td><a class="icon-btn sm" href="{{ url_for('inspections.detail', inspection_id=inspection.id) }}" title="Open inspection">{{ icon('chevron-right', 16) }}</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="table-empty">No inspection records yet.</div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header"><div><h3>Photographic evidence</h3><p>Site, equipment and inspection photographs for this asset.</p></div></div>
+      <div class="card-body">{{ photo_gallery(photos, 'Upload condition photos to build an evidence trail for this asset.') }}</div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><div><h3>Asset details</h3><p>Reference data on the equipment register.</p></div></div>
+      <div class="card-body">
+        <div class="info-list">
+          <div class="info-row"><span class="info-label">Site</span><span class="info-value"><a href="{{ url_for('sites.detail', site_id=site.id) }}">{{ site.name }}</a><br><span class="mono tiny">{{ site.reference_number }}</span></span></div>
+          <div class="info-row"><span class="info-label">Category</span><span class="info-value">{{ equipment.category.name if equipment.category else '—' }}</span></div>
+          <div class="info-row"><span class="info-label">Serial number</span><span class="info-value mono">{{ equipment.serial_number or '—' }}</span></div>
+          <div class="info-row"><span class="info-label">Asset number</span><span class="info-value mono">{{ equipment.asset_number or '—' }}</span></div>
+          <div class="info-row"><span class="info-label">Manufacturer</span><span class="info-value">{{ equipment.manufacturer or '—' }}</span></div>
+          <div class="info-row"><span class="info-label">Model</span><span class="info-value">{{ equipment.model or '—' }}</span></div>
+          <div class="info-row"><span class="info-label">Registered</span><span class="info-value">{{ equipment.created_at|localdt }}<br><span class="tiny">{{ equipment.created_by.full_name if equipment.created_by else 'System' }}</span></span></div>
+          {% if equipment.is_archived %}<div class="info-row"><span class="info-label">Archived</span><span class="info-value">{{ equipment.archived_at|localdt }}</span></div>{% endif %}
+        </div>
+      </div>
+    </section>
+
+    {% if not equipment.is_archived and can('upload_photos') %}
+    {{ upload_form(url_for('photos.upload_equipment_photo', equipment_id=equipment.id), request.full_path) }}
+    {% endif %}
+
+    {% if equipment.is_archived and current_user.is_admin %}
+    <section class="card">
+      <div class="card-body">
+        <p class="muted small">This asset is archived. Restoring it returns it to the active register with its history intact.</p>
+        <form method="post" action="{{ url_for('equipment.restore', equipment_id=equipment.id) }}" data-confirm="Restore this equipment to the active register?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-secondary btn-block" type="submit">{{ icon('restore', 16) }} Restore equipment</button>
+        </form>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

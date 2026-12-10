@@ -1,0 +1,75 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, empty_state, pagination_nav with context %}
+{% block title %}Activity log · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Administration{% endblock %}
+{% block topbar_title %}Activity log{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Audit trail</span>
+    <h2>Activity log</h2>
+    <p>Every significant action is recorded with the responsible user, time and entity. Inspection records themselves are immutable; this log captures who did what around them.</p>
+  </div>
+</div>
+
+<form method="get" class="filter-bar" role="search">
+  <div class="form-field filter-search">
+    <label for="q">Description</label>
+    <div class="search-input-wrap">{{ icon('search', 16) }}<input type="search" id="q" name="q" value="{{ filters.q }}" placeholder="Search activity descriptions"></div>
+  </div>
+  <div class="form-field">
+    <label for="user_id">User</label>
+    <select id="user_id" name="user_id">
+      <option value="">All users</option>
+      {% for user in users %}<option value="{{ user.id }}" {{ 'selected' if filters.user_id == user.id }}>{{ user.full_name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="action">Action</label>
+    <select id="action" name="action">
+      <option value="">All actions</option>
+      {% for action in actions %}<option value="{{ action }}" {{ 'selected' if filters.action == action }}>{{ action|action_label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="date_from">From</label>
+    <input type="date" id="date_from" name="date_from" value="{{ filters.date_from }}">
+  </div>
+  <div class="form-field">
+    <label for="date_to">To</label>
+    <input type="date" id="date_to" name="date_to" value="{{ filters.date_to }}">
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">{{ icon('filter', 16) }} Filter</button>
+    <a class="btn btn-secondary" href="{{ url_for('admin.activity') }}">Reset</a>
+  </div>
+</form>
+
+<section class="card">
+  <div class="card-header">
+    <div><h3>{{ pagination.total }} event{{ '' if pagination.total == 1 else 's' }}</h3><p>Page {{ pagination.page }} of {{ pagination.pages or 1 }}</p></div>
+  </div>
+  {% if logs %}
+  <div class="table-wrap" style="border:0;border-radius:0">
+    <table class="data-table activity-table">
+      <thead><tr><th>When</th><th>Action</th><th>Description</th><th>User</th><th>Entity</th><th>IP address</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="nowrap small">{{ log.created_at|localdt('d M Y, H:i') }}</td>
+          <td><span class="action">{{ log.action|action_label }}</span></td>
+          <td class="small" style="max-width:420px">{{ log.description }}</td>
+          <td class="small">{% if log.user %}<a href="{{ url_for('admin.users', q=log.user.email) }}">{{ log.user.full_name }}</a>{% else %}<span class="muted">System</span>{% endif %}</td>
+          <td class="mono tiny">{% if log.entity_type %}{{ log.entity_type }}{% if log.entity_id %} #{{ log.entity_id }}{% endif %}{% else %}—{% endif %}</td>
+          <td class="mono tiny muted">{{ log.ip_address or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination_nav(pagination) }}
+  {% else %}
+  {{ empty_state('No activity recorded', 'Activity appears here as users sign in, register equipment, record inspections and generate reports.', 'activity') }}
+  {% endif %}
+</section>
+{% endblock %}

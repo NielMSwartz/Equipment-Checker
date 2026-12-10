@@ -1,0 +1,66 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, render_field, status_badge with context %}
+{% block title %}Inspect {{ equipment.name }} · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}{{ site.name }}{% endblock %}
+{% block topbar_title %}Record inspection{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">New inspection record</span>
+    <h2>{{ equipment.name }}</h2>
+    <p>{{ site.name }} · {{ site.reference_number }} · {{ equipment.category.name if equipment.category else 'Uncategorised' }}{% if equipment.serial_number %} · SN {{ equipment.serial_number }}{% endif %}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ url_for('equipment.detail', equipment_id=equipment.id) }}">{{ icon('arrow-left', 16) }} Back to equipment</a>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  {{ icon('shield', 18) }}
+  <div><strong>This record will be immutable.</strong> Once saved, the inspection result, notes and observations cannot be edited or deleted through the application. Check the result before submitting. Current equipment status: {{ status_badge(equipment.status) }}</div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="card card-accent form-card" novalidate data-loading>
+  {{ form.hidden_tag() }}
+  <div class="card-body">
+    <div class="form-section">
+      <div class="form-section-head"><h3>Inspection details</h3><p>Record who performed the inspection and what was found.</p></div>
+      <div class="form-grid">
+        {{ render_field(form.inspection_date) }}
+        {{ render_field(form.inspector_name) }}
+        {{ render_field(form.result, span=2) }}
+        {{ render_field(form.notes, span=2, rows=4, placeholder='Findings, defects, corrective action or reason for failure') }}
+        {{ render_field(form.observations, span=2, rows=4, placeholder='Additional observations, environmental conditions or follow-up notes') }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><h3>Photographic evidence</h3><p>Optional but recommended. Attach up to 12 images; photos are optimised and linked to this inspection record.</p></div>
+      <div class="form-field">
+        <label for="inspection-photos">Photographs <span class="optional">optional</span></label>
+        <input class="file-input" type="file" id="inspection-photos" name="photos" accept="image/jpeg,image/png,image/webp" multiple data-photo-input data-preview="inspection-photo-preview">
+        <button class="btn btn-secondary mt-1" type="button" data-camera-trigger>{{ icon('camera', 16) }} Take photo</button>
+        <input class="camera-input" type="file" name="photos" accept="image/*" capture="environment" data-camera-input tabindex="-1" aria-hidden="true">
+        <div class="photo-preview" id="inspection-photo-preview" data-preview-target></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><h3>Equipment summary</h3><p>Read-only context from the register.</p></div>
+      <div class="info-list">
+        <div class="info-row"><span class="info-label">Category</span><span class="info-value">{{ equipment.category.name if equipment.category else '—' }}</span></div>
+        <div class="info-row"><span class="info-label">Serial number</span><span class="info-value mono">{{ equipment.serial_number or '—' }}</span></div>
+        <div class="info-row"><span class="info-label">Asset number</span><span class="info-value mono">{{ equipment.asset_number or '—' }}</span></div>
+        <div class="info-row"><span class="info-label">Previous inspection</span><span class="info-value">{{ equipment.inspection_date|datefmt('d M Y') if equipment.inspection_date else 'Never inspected' }}{% if equipment.inspector_name %} · {{ equipment.inspector_name }}{% endif %}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer flex items-center justify-between flex-wrap gap-1">
+    <span class="muted tiny">{{ icon('lock', 14) }} This action creates a permanent history entry.</span>
+    <div class="flex gap-1">
+      <a class="btn btn-ghost" href="{{ url_for('equipment.detail', equipment_id=equipment.id) }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">{{ icon('inspection', 16) }} Save inspection record</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

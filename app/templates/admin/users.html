@@ -1,0 +1,84 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, empty_state, pagination_nav with context %}
+{% block title %}Users · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Administration{% endblock %}
+{% block topbar_title %}Users{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Access control</span>
+    <h2>User accounts</h2>
+    <p>Roles are enforced on the server. Assign general users and supervisors to the sites they may access; administrators retain organisation-wide access.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('admin.create_user') }}">{{ icon('plus', 16) }} New user</a></div>
+</div>
+
+<form method="get" class="filter-bar" role="search">
+  <div class="form-field filter-search">
+    <label for="q">Search users</label>
+    <div class="search-input-wrap">{{ icon('search', 16) }}<input type="search" id="q" name="q" value="{{ q }}" placeholder="Name or email address"></div>
+  </div>
+  <div class="form-field">
+    <label for="role_id">Role</label>
+    <select id="role_id" name="role_id">
+      <option value="">All roles</option>
+      {% for role in roles %}<option value="{{ role.id }}" {{ 'selected' if role_id == role.id }}>{{ role.label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">Any status</option>
+      <option value="active" {{ 'selected' if status == 'active' }}>Active</option>
+      <option value="inactive" {{ 'selected' if status == 'inactive' }}>Inactive</option>
+    </select>
+  </div>
+  <div class="filter-actions"><button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-secondary" href="{{ url_for('admin.users') }}">Reset</a></div>
+</form>
+
+<section class="card">
+  <div class="card-header"><div><h3>{{ pagination.total }} account{{ '' if pagination.total == 1 else 's' }}</h3><p>Page {{ pagination.page }} of {{ pagination.pages or 1 }}</p></div></div>
+  {% if users %}
+  <div class="table-wrap" style="border:0;border-radius:0">
+    <table class="data-table">
+      <thead><tr><th>User</th><th>Role</th><th>Assigned sites</th><th>Reports</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+      <tbody>
+        {% for user in users %}
+        <tr>
+          <td>
+            <div class="flex items-center gap-1">
+              <span class="avatar" style="width:32px;height:32px;flex-basis:32px;font-size:.68rem">{{ user.initials }}</span>
+              <div><span class="cell-main">{{ user.full_name }}</span><span class="cell-sub">{{ user.email }}</span></div>
+            </div>
+          </td>
+          <td><span class="badge {{ 'badge-local' if user.is_admin else 'badge-neutral' }} no-dot">{{ user.role.label }}</span></td>
+          <td>
+            {% if user.is_admin %}<span class="muted small">All sites</span>
+            {% elif user.assigned_sites %}<span class="small">{{ user.assigned_sites|length }} site{{ '' if user.assigned_sites|length == 1 else 's' }}</span>
+            {% else %}<span class="badge badge-warning">Unassigned</span>{% endif %}
+          </td>
+          <td>{% if user.is_admin or user.is_supervisor %}<span class="badge badge-success no-dot">Role default</span>{% elif user.can_generate_reports %}<span class="badge badge-success no-dot">Allowed</span>{% else %}<span class="muted small">No</span>{% endif %}</td>
+          <td>{% if user.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-archived">Inactive</span>{% endif %}</td>
+          <td class="nowrap small">{{ user.last_login_at|localdt('d M Y, H:i') if user.last_login_at else 'Never' }}<span class="cell-sub">{{ user.last_login_ip or '' }}</span></td>
+          <td>
+            <div class="table-actions">
+              <a class="icon-btn sm" href="{{ url_for('admin.edit_user', user_id=user.id) }}" title="Edit user">{{ icon('edit', 16) }}</a>
+              {% if user.id != current_user.id %}
+              <form method="post" action="{{ url_for('admin.toggle_user', user_id=user.id) }}" data-confirm="{{ 'Deactivate' if user.is_active else 'Activate' }} {{ user.full_name }}?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="icon-btn sm {{ 'danger' if user.is_active }}" type="submit" title="{{ 'Deactivate' if user.is_active else 'Activate' }} user">{{ icon('lock' if user.is_active else 'check', 16) }}</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination_nav(pagination) }}
+  {% else %}
+  {{ empty_state('No users found', 'Adjust the filters or create a new account.', 'users', url_for('admin.create_user'), 'New user') }}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+# Render blueprint for the Equipment Inspection Manager.
+#
+# Required manual values (marked sync: false) are entered in the Render
+# dashboard on first deploy:
+#   DATABASE_URL   - Neon *production* branch pooled connection string
+#                    (postgresql://...; the app upgrades it to psycopg 3)
+#   ADMIN_EMAIL    - initial administrator email address
+#   ADMIN_PASSWORD - initial administrator password (12+ characters)
+#
+# Photo storage: local storage on a free Render instance is ephemeral, so
+# uploaded photographs are lost on redeploy. Either attach a persistent disk
+# (paid instance) with UPLOAD_FOLDER=/var/data/uploads and
+# BRANDING_FOLDER=/var/data/branding, or set STORAGE_BACKEND=s3 plus the S3_*
+# variables. See README.md for both options.
+
+services:
+  - type: web
+    name: equipment-inspection-manager
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: flask --app wsgi db upgrade && flask --app wsgi init-db && gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: FLASK_ENV
+        value: production
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_NAME
+        value: System Administrator
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ORGANISATION_NAME
+        value: Equipment Inspection Manager
+      - key: REPORT_FOOTER
+        value: Confidential - equipment inspection record
+      - key: APP_TIMEZONE
+        value: Africa/Johannesburg
+      - key: STORAGE_BACKEND
+        value: local
+      - key: MAX_PHOTO_BYTES
+        value: "8388608"

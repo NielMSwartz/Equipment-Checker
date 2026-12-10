@@ -1,0 +1,49 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, render_field, page_header with context %}
+{% block title %}{{ 'Edit user' if user else 'New user' }} · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Administration{% endblock %}
+{% block topbar_title %}{{ 'Edit user' if user else 'New user' }}{% endblock %}
+{% block content %}
+{% call page_header('Edit ' ~ user.full_name if user else 'Create a user account', 'Assign a role and the sites the user may access. Site assignments do not apply to administrators, who always have organisation-wide access.') %}
+  <a class="btn btn-secondary" href="{{ url_for('admin.users') }}">{{ icon('arrow-left', 16) }} All users</a>
+{% endcall %}
+
+<form method="post" class="card card-accent form-card" novalidate data-loading>
+  {{ form.hidden_tag() }}
+  <div class="card-body">
+    <div class="form-section">
+      <div class="form-section-head"><h3>Identity</h3><p>The email address is also the sign-in name.</p></div>
+      <div class="form-grid">
+        {{ render_field(form.first_name) }}
+        {{ render_field(form.last_name) }}
+        {{ render_field(form.email, span=2) }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><h3>Role & access</h3><p>Permissions are enforced by the backend on every route.</p></div>
+      <div class="form-grid">
+        {{ render_field(form.role_id) }}
+        {{ render_field(form.assigned_site_ids, span=2) }}
+        {{ render_field(form.can_generate_reports) }}
+        {{ render_field(form.is_active) }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><h3>{{ 'Reset password' if user else 'Password' }}</h3><p>{{ 'Leave blank to keep the current password. ' if user else '' }}Use at least 10 characters.</p></div>
+      <div class="form-grid">
+        {{ render_field(form.password) }}
+        {{ render_field(form.confirm_password) }}
+      </div>
+    </div>
+  </div>
+  <div class="card-footer flex items-center justify-between flex-wrap gap-1">
+    <span class="muted tiny">{{ icon('lock', 14) }} At least one active administrator must remain at all times.</span>
+    <div class="flex gap-1">
+      <a class="btn btn-ghost" href="{{ url_for('admin.users') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">{{ icon('check', 16) }} {{ 'Save changes' if user else 'Create user' }}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

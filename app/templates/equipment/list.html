@@ -1,0 +1,95 @@
+{% extends "app_layout.html" %}
+{% from "macros.html" import icon, status_badge, empty_state, pagination_nav with context %}
+{% block title %}Equipment register · {{ organisation_name }}{% endblock %}
+{% block topbar_eyebrow %}Asset register{% endblock %}
+{% block topbar_title %}Equipment{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Organisation-wide register</span>
+    <h2>Equipment register</h2>
+    <p>Every active asset across the sites you can access. Inspection results and dates come from the latest immutable inspection record.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ url_for('sites.list_sites') }}">{{ icon('sites', 16) }} Browse sites</a>
+    {% if can('create_equipment') %}<a class="btn btn-primary" href="{{ url_for('sites.list_sites') }}">{{ icon('plus', 16) }} Register equipment</a>{% endif %}
+  </div>
+</div>
+
+<form method="get" class="filter-bar" role="search">
+  <div class="form-field filter-search">
+    <label for="q">Search</label>
+    <div class="search-input-wrap">{{ icon('search', 16) }}<input type="search" id="q" name="q" value="{{ filters.q }}" placeholder="Equipment, serial, asset, manufacturer, site"></div>
+  </div>
+  <div class="form-field">
+    <label for="site_id">Site</label>
+    <select id="site_id" name="site_id">
+      <option value="">All sites</option>
+      {% for site in sites %}<option value="{{ site.id }}" {{ 'selected' if filters.site_id == site.id }}>{{ site.name }} ({{ site.reference_number }})</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="category_id">Category</label>
+    <select id="category_id" name="category_id">
+      <option value="">All categories</option>
+      {% for category in categories %}<option value="{{ category.id }}" {{ 'selected' if filters.category_id == category.id }}>{{ category.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">Any status</option>
+      {% for status in statuses %}<option value="{{ status.value }}" {{ 'selected' if filters.status == status.value }}>{{ status.value }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="inspector">Inspector</label>
+    <input type="text" id="inspector" name="inspector" value="{{ filters.inspector }}" placeholder="Name">
+  </div>
+  <div class="form-field">
+    <label for="date_from">From</label>
+    <input type="date" id="date_from" name="date_from" value="{{ filters.date_from }}">
+  </div>
+  <div class="form-field">
+    <label for="date_to">To</label>
+    <input type="date" id="date_to" name="date_to" value="{{ filters.date_to }}">
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">{{ icon('filter', 16) }} Apply</button>
+    <a class="btn btn-secondary" href="{{ url_for('equipment.list_equipment') }}">Reset</a>
+  </div>
+</form>
+
+<section class="card">
+  <div class="card-header">
+    <div><h3>{{ pagination.total }} asset{{ '' if pagination.total == 1 else 's' }}</h3><p>Page {{ pagination.page }} of {{ pagination.pages or 1 }}</p></div>
+    {% if filters.q or filters.status or filters.category_id or filters.site_id or filters.inspector or filters.date_from or filters.date_to %}
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('main.search', q=filters.q, site_id=filters.site_id, category_id=filters.category_id, status=filters.status) }}">{{ icon('external', 14) }} Open in advanced search</a>
+    {% endif %}
+  </div>
+  {% if equipment %}
+  <div class="table-wrap" style="border:0;border-radius:0">
+    <table class="data-table">
+      <thead><tr><th>Equipment</th><th>Site</th><th>Category</th><th>Serial / asset</th><th>Status</th><th>Last inspection</th><th>Inspector</th><th></th></tr></thead>
+      <tbody>
+        {% for item in equipment %}
+        <tr>
+          <td><a class="cell-main" href="{{ url_for('equipment.detail', equipment_id=item.id) }}">{{ item.name }}</a><span class="cell-sub">{{ item.manufacturer or '—' }}{% if item.model %} · {{ item.model }}{% endif %}</span></td>
+          <td><a href="{{ url_for('sites.detail', site_id=item.site_id) }}">{{ item.site.name }}</a><span class="cell-sub">{{ item.site.reference_number }}</span></td>
+          <td>{{ item.category.name if item.category else '—' }}</td>
+          <td class="mono tiny">{% if item.serial_number %}SN {{ item.serial_number }}{% endif %}{% if item.serial_number and item.asset_number %}<br>{% endif %}{% if item.asset_number %}AS {{ item.asset_number }}{% endif %}{% if not item.serial_number and not item.asset_number %}—{% endif %}</td>
+          <td>{{ status_badge(item.status) }}</td>
+          <td class="nowrap">{{ item.inspection_date|datefmt('d M Y') if item.inspection_date else '—' }}</td>
+          <td>{{ item.inspector_name or '—' }}</td>
+          <td><a class="icon-btn sm" href="{{ url_for('equipment.detail', equipment_id=item.id) }}" title="Open">{{ icon('chevron-right', 16) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination_nav(pagination) }}
+  {% else %}
+  {{ empty_state('No equipment found', 'Adjust the filters, or open a site workspace to register equipment.', 'equipment') }}
+  {% endif %}
+</section>
+{% endblock %}
